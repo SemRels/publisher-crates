@@ -11,16 +11,25 @@ import (
 	"os"
 
 	"github.com/SemRels/publisher-crates/internal/plugin"
+	"github.com/SemRels/semrel-api/sdk"
 )
 
-const pluginSchemaVersion = 1
+const (
+	pluginName          = "publisher-crates"
+	pluginSchemaVersion = 1
+)
+
+// version is set at build time via -ldflags "-X main.version=...".
+var version = "dev"
 
 func main() {
-	os.Exit(run(os.Stdout, os.Stderr, os.Getenv))
-}
-
-func run(stdout, stderr io.Writer, getenv func(string) string) int {
-	return runWithRunner(stdout, stderr, getenv, plugin.ExecRunner{})
+	sdk.Serve(sdk.Plugin{
+		Name:           pluginName,
+		Version:        version,
+		SchemaVersion:  pluginSchemaVersion,
+		SupportsDryRun: true,
+		Publisher:      newPublisherServer(os.Stderr, plugin.ExecRunner{}),
+	})
 }
 
 func runWithRunner(stdout, stderr io.Writer, getenv func(string) string, runner plugin.Runner) int {
